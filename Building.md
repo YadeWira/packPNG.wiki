@@ -19,7 +19,7 @@ make            # default: self-contained Linux static + Windows full binaries
 | `make` / `make all` | Linux static + Windows mingw binaries (the autonomous releases) |
 | `make static` | Linux fully-static binary only |
 | `make win-full` | Windows mingw `.exe` only |
-| `make lib` / `make lib-win` | libpackPNG static library + `packpng.h` (see [[Library]]) |
+| `make lib` / `make lib-win` | libpackPNG static **and** shared library (`.so` / `.dll`) + `packpng.h` (see [[Library]]) |
 | `make tncp` | experimental TNCP context-mixing backend (links the TNCP Rust lib) |
 | `make minimal` | LZMA-only build (no kanzi/zstd/preflate) |
 
