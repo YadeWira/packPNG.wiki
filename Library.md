@@ -2,13 +2,15 @@
 
 packPNG ships as a library — **static** (`.a`) and **shared** (`.so` / `.dll`) —
 with a small C API, so other programs (archivers, asset pipelines) can embed the
-codec. **Multithreading is ON by default.** Verified byte-exact on Linux and Windows.
+codec. **Multithreading is ON by default.** Verified byte-exact on Linux, Windows
+10, and Windows 7 SP1 (both x86-64 and x86).
 
 ## Build
 
 ```bash
-make lib       # Linux:   libpackpng.a + libpackpng.so + packpng.h
-make lib-win   # Windows: libpackpng-win.a + packpng.dll + libpackpng.dll.a + packpng.def + packpng.h
+make lib          # Linux:          libpackpng.a + libpackpng.so + packpng.h
+make lib-win      # Windows x86-64: libpackpng-win.a + packpng.dll + libpackpng.dll.a + packpng.def
+make lib-win-x86  # Windows x86:    libpackpng-win-x86.a + packpng-x86.dll + libpackpng-x86.dll.a
 ```
 
 Both static archives are self-contained **fat archives** (packPNG + packJPG +
@@ -41,7 +43,7 @@ void packpng_free(unsigned char* p);
 
 void packpng_set_threads(int n);          /* 0 = auto = default (hardware threads) */
 const char* packpng_last_error(void);     /* thread-local, valid until next call   */
-const char* packpng_version(void);        /* e.g. "2.0a"                            */
+const char* packpng_version(void);        /* e.g. "2.0b"                            */
 ```
 
 The `*_file` and `*_mem` calls return 0 on success, nonzero on error (message via
@@ -94,8 +96,12 @@ pass a positive `n` to cap it.
 # Linux
 gcc app.c libpackpng.a -lzstd -llzma -lz -lpthread -ldl -lm -lstdc++ -o app
 
-# Windows (mingw)
+# Windows x86-64 (mingw)
 x86_64-w64-mingw32-gcc app.c libpackpng-win.a -L vendor/mingw-deps/lib \
+    -lzstd -llzma -lz -lws2_32 -luserenv -lbcrypt -lntdll -static -lstdc++ -o app.exe
+
+# Windows x86 / Windows 7 (mingw, i686)
+i686-w64-mingw32-gcc app.c libpackpng-win-x86.a -L vendor/mingw-deps-x86/lib \
     -lzstd -llzma -lz -lws2_32 -luserenv -lbcrypt -lntdll -static -lstdc++ -o app.exe
 ```
 
@@ -105,9 +111,13 @@ x86_64-w64-mingw32-gcc app.c libpackpng-win.a -L vendor/mingw-deps/lib \
 # Linux — run with libpackpng.so on the loader path (LD_LIBRARY_PATH / rpath)
 gcc app.c -L. -lpackpng -o app
 
-# Windows — link the import lib, ship packpng.dll alongside app.exe
+# Windows x86-64 — link the import lib, ship packpng.dll alongside app.exe
 x86_64-w64-mingw32-gcc app.c -L. -lpackpng -o app.exe
+
+# Windows x86 / Windows 7 — ship packpng-x86.dll alongside app.exe
+i686-w64-mingw32-gcc app.c -L. -lpackpng-x86 -o app.exe
 ```
 
-For MSVC, build an import lib from the provided `packpng.def`
-(`lib /def:packpng.def /machine:x64`) and link against `packpng.dll`.
+For MSVC, build an import lib from the provided `packpng.def` (same for both
+architectures — the C API doesn't change): `lib /def:packpng.def /machine:x64`
+or `/machine:x86`, and link against the matching `packpng.dll` / `packpng-x86.dll`.
