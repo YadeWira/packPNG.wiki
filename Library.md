@@ -43,7 +43,7 @@ void packpng_free(unsigned char* p);
 
 void packpng_set_threads(int n);          /* 0 = auto = default (hardware threads) */
 const char* packpng_last_error(void);     /* thread-local, valid until next call   */
-const char* packpng_version(void);        /* e.g. "2.0b"                            */
+const char* packpng_version(void);        /* e.g. "2.0c"                            */
 ```
 
 The `*_file` and `*_mem` calls return 0 on success, nonzero on error (message via
