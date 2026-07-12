@@ -32,3 +32,10 @@ signed assets. The byte-exact step is the hard part.
 
 byte-exact round-trip is verified on 162/162 PngSuite images, the real corpus,
 and across Linux ↔ Windows.
+
+## Sibling projects
+
+Same author, same recompressor idea, different formats: **[packJPG](https://github.com/YadeWira/packJPG)**
+(JPEG) and **[packMP3](https://github.com/YadeWira/packMP3.git)** (MP3). All
+three share a CLI/release-naming standard for the parts that genuinely
+overlap — see the README's "Sibling projects" section.
