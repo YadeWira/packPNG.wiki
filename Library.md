@@ -18,6 +18,17 @@ kanzi + preflate merged); the shared libraries bundle the same. The consumer
 links only system libraries. Prebuilt SDK bundles are attached to each
 [release](https://github.com/YadeWira/packPNG/releases) (`*-lib.tar.gz` / `*-lib.zip`).
 
+**Symbol isolation (2.0d+):** the bundled packJPG copy (used for the JNG
+backend) has all its global symbols automatically renamed with a `ppng_pjg_`
+prefix at build time (`source/isolate_pjg_symbols.sh`, runs as part of
+`make lib`/`lib-win`/`lib-win-x86`) — a plain post-compile `objcopy
+--redefine-syms` pass, no source changes. This means libpackPNG can be linked
+into the same binary as a *separate*, standalone packJPG library (or another
+project that also vendors packJPG) without "multiple definition" errors, or
+worse, silent duplicate-symbol resolution picking the wrong copy at runtime.
+Found via cross-project collaboration with packMP3, which hit the same class
+of bug from the consumer side.
+
 ## API (`packpng.h`)
 
 ```c
