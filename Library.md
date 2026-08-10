@@ -54,8 +54,9 @@ void packpng_free(unsigned char* p);
 
 void packpng_set_threads(int n);          /* 0 = auto = default (hardware threads) */
 void packpng_set_max_output_size(size_t n); /* 0 = no extra limit (default); see below */
+size_t packpng_get_max_output_size(void); /* current setting — save/restore around a scoped call */
 const char* packpng_last_error(void);     /* thread-local, valid until next call   */
-const char* packpng_version(void);        /* e.g. "2.0e"                            */
+const char* packpng_version(void);        /* e.g. "2.0f"                            */
 ```
 
 The `*_file` and `*_mem` calls return 0 on success, nonzero on error (message via
@@ -127,6 +128,23 @@ ID3v2-embedded cover art. The preflate-recreate path (the default TCIP
 backend's decoder) checks this *after* the underlying allocation rather than
 before, since its FFI has no size hint up front — it still rejects/frees an
 oversized result, just without preventing that one allocation.
+
+Setting it is a global change, not scoped to one call — if you need to
+restore whatever was configured before (rather than assume the `0` default),
+read it back first with `packpng_get_max_output_size()`:
+
+```c
+size_t prev = packpng_get_max_output_size();
+packpng_set_max_output_size(expected_size);   /* your own container's exact size field */
+int rc = packpng_decompress_mem(in, in_len, &out, &out_len);
+packpng_set_max_output_size(prev);
+```
+
+On rejection, `packpng_last_error()` names the configured limit (e.g.
+`"...exceeds configured max_output_size (4096)"`) rather than a generic
+failure — including on the preflate-recreate path (fixed in 2.0f, which had
+briefly overwritten that message with a generic one on the default TCIP
+decode path — found by packMP3 in their own testing before it saw wide use).
 
 ## Link lines
 
