@@ -53,8 +53,9 @@ int  packpng_decompress_mem(const unsigned char* in, size_t in_len,
 void packpng_free(unsigned char* p);
 
 void packpng_set_threads(int n);          /* 0 = auto = default (hardware threads) */
+void packpng_set_max_output_size(size_t n); /* 0 = no extra limit (default); see below */
 const char* packpng_last_error(void);     /* thread-local, valid until next call   */
-const char* packpng_version(void);        /* e.g. "2.0c"                            */
+const char* packpng_version(void);        /* e.g. "2.0e"                            */
 ```
 
 The `*_file` and `*_mem` calls return 0 on success, nonzero on error (message via
@@ -98,6 +99,34 @@ if (packpng_decompress_mem(ppg, ppg_len, &orig, &orig_len) == 0) {
 
 `packpng_set_threads(0)` (the default) auto-sizes the worker pool to the hardware;
 pass a positive `n` to cap it.
+
+### Decompression-bomb guard (`packpng_set_max_output_size`)
+
+If `packpng_decompress_mem`/`packpng_decompress_file` is fed **untrusted or
+attacker-influenced input** (e.g. an image extracted from a larger container
+your own format doesn't fully control), a crafted `.ppg` could claim an
+enormous output size and drive a huge allocation before your code sees
+anything back. `packpng_set_max_output_size(n)` sets a byte ceiling checked
+*before* that allocation for every affected decode path — exceeding it
+returns an error instead of allocating:
+
+```c
+packpng_set_max_output_size(64 * 1024 * 1024);   /* refuse anything claiming >64MB */
+if (packpng_decompress_mem(in, in_len, &out, &out_len) != 0)
+    { printf("error: %s\n", packpng_last_error()); return 1; }
+```
+
+Default is `0` (no additional limit — only the library's fixed internal
+sanity caps apply). Unlike packJPG's `pjglib_set_max_output_size` (which
+defaults to a nonzero 256MB), packPNG defaults to unrestricted: legitimate
+PNGs (scans, scientific/medical imaging) can be far larger than a
+JPEG-appropriate default, so a nonzero default here could silently break
+existing large-file consumers. Set it explicitly when you know the expected
+size — e.g. from your own container's declared field, as packMP3 does for
+ID3v2-embedded cover art. The preflate-recreate path (the default TCIP
+backend's decoder) checks this *after* the underlying allocation rather than
+before, since its FFI has no size hint up front — it still rejects/frees an
+oversized result, just without preventing that one allocation.
 
 ## Link lines
 
