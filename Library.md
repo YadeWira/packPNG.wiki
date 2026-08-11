@@ -146,6 +146,38 @@ failure — including on the preflate-recreate path (fixed in 2.0f, which had
 briefly overwritten that message with a generic one on the default TCIP
 decode path — found by packMP3 in their own testing before it saw wide use).
 
+## Thread model (Windows, static linking)
+
+`libpackpng-win.a` / `libpackpng-win-x86.a` are built with mingw-w64's
+**posix** thread-model driver (`x86_64-w64-mingw32-g++-posix` /
+`i686-w64-mingw32-g++-posix`), not the Debian/mingw-w64 default
+(`win32`-threads). If you **statically** link either `.a` into your own
+binary, **compile your own objects with the matching `-posix` driver too**
+(`gcc`/`g++` → `gcc-posix`/`g++-posix`, or MSYS2/other distros' equivalent
+posix-model package). Mixing win32-threads and posix-threads objects in one
+Windows binary can **link successfully and still be broken**: libstdc++'s
+internal `__gthread` accounting is baked in per translation unit at compile
+time, and two TUs compiled under different models silently disagree about it
+at runtime — the two observed failure modes are a hang (hitting a deadlock
+after a mutex is initialized under one model and waited on under the other)
+and, separately, a loud undefined-reference link error, depending on exactly
+what else is linked in. **Neither the compiler nor the linker warns you when
+you get this wrong.**
+
+Found via cross-project collaboration: **packMP3** hit a real, reproducible
+hang decoding packJPG-embedded cover art (packJPG has been posix-only since
+its own v4.0e, for two independent prior bugs of the same class); **packJPG**
+independently reproduced the exact mechanism on real Windows (104ms
+byte-exact round-trip under posix vs. dead at 90s under win32, ~0.09s CPU
+used in that time — the deadlock signature, not slowness). If you link
+`libpackpng-win(-x86).a` alongside another posix-built library (e.g.
+packJPG ≥4.0e) and your own code, standardize your whole build on `-posix`.
+
+This does **not** apply to the shared-library path below — a DLL and its
+loading EXE are separate PE modules with their own runtime state, so the
+caller's thread-model driver doesn't need to match the DLL's internals (only
+the DLL's own build needs to be internally consistent, which it already is).
+
 ## Link lines
 
 ### Static
@@ -154,12 +186,12 @@ decode path — found by packMP3 in their own testing before it saw wide use).
 # Linux
 gcc app.c libpackpng.a -lzstd -llzma -lz -lpthread -ldl -lm -lstdc++ -o app
 
-# Windows x86-64 (mingw)
-x86_64-w64-mingw32-gcc app.c libpackpng-win.a -L vendor/mingw-deps/lib \
+# Windows x86-64 (mingw) — note the -posix driver, see "Thread model" above
+x86_64-w64-mingw32-g++-posix app.c libpackpng-win.a -L vendor/mingw-deps/lib \
     -lzstd -llzma -lz -lws2_32 -luserenv -lbcrypt -lntdll -static -lstdc++ -o app.exe
 
-# Windows x86 / Windows 7 (mingw, i686)
-i686-w64-mingw32-gcc app.c libpackpng-win-x86.a -L vendor/mingw-deps-x86/lib \
+# Windows x86 / Windows 7 (mingw, i686) — same, -posix driver
+i686-w64-mingw32-g++-posix app.c libpackpng-win-x86.a -L vendor/mingw-deps-x86/lib \
     -lzstd -llzma -lz -lws2_32 -luserenv -lbcrypt -lntdll -static -lstdc++ -o app.exe
 ```
 
