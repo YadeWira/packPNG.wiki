@@ -158,11 +158,19 @@ posix-model package). Mixing win32-threads and posix-threads objects in one
 Windows binary can **link successfully and still be broken**: libstdc++'s
 internal `__gthread` accounting is baked in per translation unit at compile
 time, and two TUs compiled under different models silently disagree about it
-at runtime — the two observed failure modes are a hang (hitting a deadlock
-after a mutex is initialized under one model and waited on under the other)
-and, separately, a loud undefined-reference link error, depending on exactly
-what else is linked in. **Neither the compiler nor the linker warns you when
-you get this wrong.**
+at runtime. This produces **two different-looking symptoms from the exact
+same root cause, not two different bugs**: if nothing else in your link
+graph happens to pull in a `pthread_*` implementation (e.g. via winpthreads
+absorbed by `-static` from some other dependency), a win32-model caller
+simply can't resolve the posix `.a`'s undefined `pthread_mutex_*` references
+and you get a **loud** link error — this is the benign manifestation, and
+easy to mistake for proof the deadlock mode "doesn't happen." If something
+else in the link *does* supply those symbols, the link **succeeds**, and you
+get a runtime hang instead (a mutex initialized under one model's accounting
+gets waited on under the other's) — silent, and much harder to diagnose.
+Which one you hit depends on what else is in your link line, not on whether
+the underlying mismatch is present. **Neither the compiler nor the linker
+warns you when you get this wrong, in either case.**
 
 Found via cross-project collaboration: **packMP3** hit a real, reproducible
 hang decoding packJPG-embedded cover art (packJPG has been posix-only since
