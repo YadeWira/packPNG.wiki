@@ -185,6 +185,13 @@ This does **not** apply to the shared-library path below — a DLL and its
 loading EXE are separate PE modules with their own runtime state, so the
 caller's thread-model driver doesn't need to match the DLL's internals (only
 the DLL's own build needs to be internally consistent, which it already is).
+Confirmed independently by packJPG with a real-world case, not just a
+synthetic test: a consumer (`ytool`) loading `packjpg_dll.dll` via
+`LoadLibrary` crashed — the cause was the **DLL's own** build using the plain
+(win32) driver, unrelated to `ytool`'s thread model; rebuilding the DLL with
+`-posix` fixed it with zero changes on the consumer side. Same conclusion as
+above from the opposite direction: for the DLL path, only the DLL's own
+build matters.
 
 ## Link lines
 
