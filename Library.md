@@ -181,17 +181,41 @@ used in that time — the deadlock signature, not slowness). If you link
 `libpackpng-win(-x86).a` alongside another posix-built library (e.g.
 packJPG ≥4.0e) and your own code, standardize your whole build on `-posix`.
 
-This does **not** apply to the shared-library path below — a DLL and its
-loading EXE are separate PE modules with their own runtime state, so the
-caller's thread-model driver doesn't need to match the DLL's internals (only
-the DLL's own build needs to be internally consistent, which it already is).
-Confirmed independently by packJPG with a real-world case, not just a
-synthetic test: a consumer (`ytool`) loading `packjpg_dll.dll` via
-`LoadLibrary` crashed — the cause was the **DLL's own** build using the plain
-(win32) driver, unrelated to `ytool`'s thread model; rebuilding the DLL with
-`-posix` fixed it with zero changes on the consumer side. Same conclusion as
-above from the opposite direction: for the DLL path, only the DLL's own
-build matters.
+### Shared-library path: narrower guarantee than earlier drafts of this page claimed
+
+An earlier version of this section said the DLL path is unaffected by the
+caller's thread-model driver as long as the DLL itself is internally
+consistent, and cited packJPG's `ytool` case as confirmation. That citation
+turned out to be wrong, and packJPG corrected it publicly — worth repeating
+here so nobody builds on the retracted claim:
+
+- What I actually verified myself: a mismatched-driver **EXE that links a DLL
+  via its import lib at compile/link time** (i.e. a normal static import,
+  not a runtime `LoadLibrary`) works fine against `packpng.dll`/`packpng-x86.dll`
+  regardless of the EXE's own driver — this is still correct, and is what the
+  link lines below rely on.
+- What turned out to be unconfirmed: a DLL loaded at **runtime via
+  `LoadLibrary`**, especially from a **non-C++ host**. packJPG's `ytool` case
+  was re-measured and the earlier "fixed by rebuilding posix" conclusion did
+  not hold: with `-posix` and *dynamic* winpthreads, the DLL failed to load
+  at all on stock Windows (`libwinpthread-1.dll` isn't present outside a
+  mingw environment), and the host's fallback path silently masked that as
+  success. With `-static` (winpthreads embedded, no external winpthreads
+  dependency — **the same configuration `packpng.dll` uses**), the DLL *does*
+  load, but a runtime deadlock at ~0% CPU was then observed instead.
+
+Net effect: **the DLL path's safety for `LoadLibrary`-based dynamic loading
+from a non-C++ host is currently unconfirmed for both packJPG's DLL and, by
+the same reasoning, for `packpng.dll`/`packpng-x86.dll`** (same `-static`
+posix build). It has NOT been shown to be broken either — packJPG's next
+step is testing their actual published artifact in `ytool`'s harness before
+concluding anything, and packPNG hasn't been tested that way at all yet.
+Static import-lib linking (compile-time, the normal case for a C/C++
+consumer) remains verified safe regardless of the caller's driver. If you
+load `packpng.dll` via `LoadLibrary`/`GetProcAddress` from a non-C++ host,
+treat that path as untested rather than assuming the static-link guarantee
+carries over — it's a different loading mechanism and the evidence above
+doesn't cover it.
 
 ## Link lines
 
