@@ -1,32 +1,29 @@
 # Building
 
-All dependencies are vendored under `source/vendor/` (kanzi-cpp, fast-lzma2,
-packJPG, mingw-deps, preflate-rs FFI). The build artifacts (`-march=native`
-kanzi/preflate `.a`'s, 158 MB Rust target) are **not** committed — rebuild them
-locally (see `source/vendor/*/BUILD.md`).
-
-## Quick start
-
 ```bash
 cd source
-make            # default: self-contained Linux static + Windows full binaries
+make            # Linux static binary + Windows x86-64 mingw .exe (the autonomous releases)
+make static     # Linux static binary only
+make win-full   # Windows x86-64 .exe only
+make win-x86    # Windows x86 (32-bit) .exe, needs the i686 deps
+make minimal    # LZMA-only build (no kanzi/zstd/preflate)
+make tncp       # experimental TNCP backend (builds the TNCP Rust lib)
+make lib / lib-win / lib-win-x86   # libpackPNG
 ```
 
-## Targets
+Toolchain: g++ with C++17; mingw-w64 with the **posix** thread model for Windows; a Rust toolchain only to rebuild
+the preflate libraries. The dependencies are vendored under `source/vendor/` (kanzi, preflate-rs, packJPG,
+fast-lzma2, mingw-deps, zstd-linux, win7compat). zstd is v1.6.0 for all three targets. The vendored `.a` files are built locally and not committed; the preflate
+libraries are rebuilt from upstream tag v0.7.6 plus `source/vendor/preflate-rs/patches/preflate-rs-v0.7.6-packpng.patch`
+(see `source/vendor/preflate-rs/BUILD.md`) with `make preflate-libs PREFLATE_SRC=<checkout>`.
 
-| target | output |
-|---|---|
-| `make` / `make all` | Linux static + Windows x86-64 mingw binaries (the autonomous releases) |
-| `make static` | Linux fully-static binary only |
-| `make win-full` | Windows x86-64 mingw `.exe` only |
-| `make win-x86` | Windows x86 (32-bit) mingw `.exe` — Windows 7 and up (opt-in, needs i686 deps below) |
-| `make lib` / `make lib-win` / `make lib-win-x86` | libpackPNG static **and** shared library (`.so` / `.dll`) + `packpng.h`, per platform (see [[Library]]) |
-| `make tncp` | experimental TNCP context-mixing backend (links the TNCP Rust lib) |
-| `make minimal` | LZMA-only build (no kanzi/zstd/preflate) |
+The default binaries are self-contained: the Linux one is `ldd`-clean, the Windows ones depend only on OS DLLs.
 
-## Dependencies
+Tests: `packPNG a -ver <files>` round-trips each file; `source/bench/run.sh` runs the bench set.
 
-- **Linux:** `zlib`, `liblzma`, `libzstd` (system), plus the vendored kanzi +
+## Dependencies in detail
+
+- **Linux:** `zlib` and `liblzma` (system static libs), the vendored zstd 1.6.0 (`vendor/zstd-linux/`), plus the vendored kanzi +
   preflate static libs (rebuild with the BUILD.md steps).
 - **Windows x86-64:** mingw-w64 cross toolchain; deps are vendored under
   `source/vendor/mingw-deps/`.
@@ -44,10 +41,3 @@ make            # default: self-contained Linux static + Windows full binaries
   Windows 7 (a modern rustc otherwise hard-imports a few Windows 8+-only
   functions). No extra rustc pinning, no separate DLL to ship. See its
   `BUILD.md` for how it was diagnosed and what it patches.
-
-The release binaries are statically linked and depend only on OS-provided
-libraries — verify the published SHA-256 or build from source.
-
-## Targets supported
-Linux x86-64, Windows x86-64, Windows x86 (32-bit) — Windows 7 SP1 and up on
-every platform.

@@ -1,6 +1,16 @@
 **packPNG**
-- [[Home]]
-- [[Backends]]
-- [[Benchmarks]]
-- [[Library]]
-- [[Building]]
+- [Home](Home)
+- [Installing](Installing)
+- [Using packPNG](Using-packPNG)
+- [What packPNG handles](What-packPNG-handles)
+- [Backends](Backends)
+- [Benchmarks](Benchmarks)
+- [Safety and robustness](Safety-and-robustness)
+- [Reporting bugs](Reporting-bugs)
+- [Library](Library)
+- [Platforms](Platforms)
+- [Building](Building)
+- [Source layout](Source-layout)
+- [How it works](How-it-works)
+- [Releases](Releases)
+- [FAQ](FAQ)

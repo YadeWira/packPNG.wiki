@@ -1,41 +1,18 @@
 # packPNG
 
-**Lossless, byte-exact recompressor for the PNG family — PNG / APNG / JNG / MNG.**
-
-packPNG shrinks an image file and reconstructs the **byte-identical original**
-(same SHA-256), not just the same pixels. It undoes the deflate exactly (via
-[preflate](https://github.com/microsoft/preflate-rs)) and re-stores the image
-with a real codec (WebP-lossless by default). One self-contained, cross-platform
-binary covers the whole Network Graphics family.
+packPNG recompresses PNG, APNG, JNG and MNG files losslessly: a `.png` becomes a `.ppg` about 54 % smaller
+(45.7 % of the original size on 17 real-world PNGs), and the `.ppg` restores the byte-identical original file
+(same SHA-256).
 
 ```bash
-packPNG a image.png          # → image.ppg   (PNG/APNG → TCIP, preflate + WebP-lossless)
-packPNG a clip.mng           # → clip.ppg    (MNG → TCIM)
-packPNG a photo.jng          # → photo.ppg   (JNG → TCIJ, packJPG)
-packPNG x image.ppg          # restore the exact original file (byte-identical)
-packPNG a -r -od out/ src/   # recurse, write all outputs into out/
+packPNG a image.png     # image.ppg
+packPNG x image.ppg     # the exact original again
 ```
 
-## Why not just convert to BMP/WebP/whatever?
+> **Maintenance only.** This repository only receives maintenance updates (bug and security fixes). Its successor is
+> [PPA](https://github.com/YadeWira/PPA), more robust and more secure; new development happens there.
 
-Pixel-lossless conversion (PNG→BMP→…→PNG) reproduces the same **pixels** but a
-**different file** — different deflate stream, filters, chunk order → different
-hash. packPNG reproduces the **exact bytes**, which is what matters for
-deduplication, content-addressed storage, archival/verification, and re-serving
-signed assets. The byte-exact step is the hard part.
-
-## Pages
-- **[[Backends]]** — the backends (TCIP/TVCP/TMCP/TPCL/TCIJ/TCIM) and when to use each
-- **[[Benchmarks]]** — packPNG vs precomp and xz, with numbers
-- **[[Library]]** — libpackPNG (the C API)
-- **[[Building]]** — build from source
-
-byte-exact round-trip is verified on 162/162 PngSuite images, the real corpus,
-and across Linux ↔ Windows.
-
-## Sibling projects
-
-Same author, same recompressor idea, different formats: **[packJPG](https://github.com/YadeWira/packJPG)**
-(JPEG) and **[packMP3](https://github.com/YadeWira/packMP3.git)** (MP3). All
-three share a CLI/release-naming standard for the parts that genuinely
-overlap — see the README's "Sibling projects" section.
+Pages: [Installing](https://github.com/YadeWira/packPNG/wiki/Installing) · [Using packPNG](https://github.com/YadeWira/packPNG/wiki/Using-packPNG) · [What packPNG handles](https://github.com/YadeWira/packPNG/wiki/What-packPNG-handles) ·
+[Benchmarks](https://github.com/YadeWira/packPNG/wiki/Benchmarks) · [Safety and robustness](https://github.com/YadeWira/packPNG/wiki/Safety-and-robustness) · [Reporting bugs](https://github.com/YadeWira/packPNG/wiki/Reporting-bugs) ·
+[Library](https://github.com/YadeWira/packPNG/wiki/Library) · [Platforms](https://github.com/YadeWira/packPNG/wiki/Platforms) · [Building](https://github.com/YadeWira/packPNG/wiki/Building) · [Source layout](https://github.com/YadeWira/packPNG/wiki/Source-layout) ·
+[How it works](https://github.com/YadeWira/packPNG/wiki/How-it-works) · [Releases](https://github.com/YadeWira/packPNG/wiki/Releases) · [FAQ](https://github.com/YadeWira/packPNG/wiki/FAQ)
